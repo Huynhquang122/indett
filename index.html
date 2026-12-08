@@ -1,0 +1,1566 @@
+<!DOCTYPE html>
+<html lang="vi" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>KeepFlow AI - Ghi chú thông minh & Cộng tác</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-base: #0d101b;
+      --bg-sidebar: rgba(17, 21, 34, 0.72);
+      --bg-header: rgba(15, 19, 32, 0.78);
+      --glass-bg: rgba(30, 35, 58, 0.55);
+      --glass-hover: rgba(40, 47, 78, 0.68);
+      --glass-border: rgba(255, 255, 255, 0.11);
+      --text-primary: #f3f5fc;
+      --text-secondary: #9aa3be;
+      --accent: #f5b942;
+      --accent-glow: rgba(245, 185, 66, 0.25);
+      --primary-btn: #6366f1;
+      --danger: #ef4444;
+      --success: #10b981;
+      --shadow-card: 0 12px 32px rgba(0, 0, 0, 0.35);
+      --radius-lg: 18px;
+      --radius-md: 12px;
+    }
+
+    [data-theme="light"] {
+      --bg-base: #eef2f9;
+      --bg-sidebar: rgba(255, 255, 255, 0.78);
+      --bg-header: rgba(255, 255, 255, 0.85);
+      --glass-bg: rgba(255, 255, 255, 0.78);
+      --glass-hover: rgba(255, 255, 255, 0.94);
+      --glass-border: rgba(15, 23, 42, 0.1);
+      --text-primary: #141928;
+      --text-secondary: #58627a;
+      --shadow-card: 0 10px 26px rgba(15, 23, 42, 0.08);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Plus Jakarta Sans', sans-serif; }
+    body {
+      background: var(--bg-base);
+      color: var(--text-primary);
+      min-height: 100vh;
+      overflow-x: hidden;
+      transition: background 0.3s ease, color 0.3s ease;
+    }
+
+    /* 60 FPS Canvas Background */
+    #bgCanvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 0;
+      pointer-events: none;
+    }
+
+    /* Header */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      height: 66px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 20px;
+      background: var(--bg-header);
+      backdrop-filter: blur(18px);
+      border-bottom: 1px solid var(--glass-border);
+      gap: 12px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 1.2rem;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    .brand-icon {
+      width: 36px; height: 36px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, #f5b942, #f97316);
+      display: grid; place-items: center;
+      color: #111; font-size: 1.1rem;
+      box-shadow: 0 0 16px var(--accent-glow);
+    }
+    .brand span { color: var(--accent); }
+
+    .search-box {
+      flex: 1;
+      max-width: 560px;
+      position: relative;
+    }
+    .search-box input {
+      width: 100%;
+      padding: 10px 42px 10px 38px;
+      border-radius: 12px;
+      border: 1px solid var(--glass-border);
+      background: var(--glass-bg);
+      color: var(--text-primary);
+      outline: none;
+      font-size: 0.92rem;
+      transition: 0.2s;
+    }
+    .search-box input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-glow); }
+    .search-box .icon-left { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); opacity: 0.6; }
+    .search-box kbd {
+      position: absolute; right: 10px; top: 50%; transform: translateY(-50%);
+      font-size: 0.72rem; padding: 2px 6px; border-radius: 6px;
+      background: rgba(255,255,255,0.08); color: var(--text-secondary);
+    }
+
+    .header-actions { display: flex; align-items: center; gap: 8px; }
+    .btn-pill {
+      padding: 8px 14px;
+      border-radius: 10px;
+      border: 1px solid var(--glass-border);
+      background: var(--glass-bg);
+      color: var(--text-primary);
+      cursor: pointer;
+      font-size: 0.85rem;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: 0.2s;
+    }
+    .btn-pill:hover { background: var(--glass-hover); transform: translateY(-1px); }
+    .btn-pill.active { border-color: var(--accent); color: var(--accent); }
+    .btn-primary {
+      background: linear-gradient(135deg, #6366f1, #8b5cf6);
+      border: none; color: #fff;
+    }
+    .btn-primary:hover { opacity: 0.92; }
+
+    /* User Avatar Badge */
+    .user-chip {
+      display: flex; align-items: center; gap: 8px;
+      padding: 5px 12px 5px 6px;
+      border-radius: 999px;
+      background: var(--glass-bg);
+      border: 1px solid var(--glass-border);
+      cursor: pointer;
+    }
+    .avatar {
+      width: 30px; height: 30px; border-radius: 50%;
+      display: grid; place-items: center;
+      font-weight: 700; font-size: 0.8rem; color: #fff;
+      flex-shrink: 0;
+    }
+
+    /* Layout */
+    .app-shell {
+      position: relative;
+      z-index: 1;
+      display: flex;
+      min-height: calc(100vh - 66px);
+    }
+
+    .sidebar {
+      width: 245px;
+      padding: 16px 12px;
+      background: var(--bg-sidebar);
+      backdrop-filter: blur(14px);
+      border-right: 1px solid var(--glass-border);
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      transition: transform 0.25s ease;
+    }
+    .nav-item {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 11px 16px;
+      border-radius: 12px;
+      color: var(--text-secondary);
+      cursor: pointer;
+      font-weight: 500;
+      font-size: 0.92rem;
+      transition: 0.2s;
+    }
+    .nav-item:hover { background: rgba(255,255,255,0.06); color: var(--text-primary); }
+    .nav-item.active {
+      background: linear-gradient(90deg, rgba(245, 185, 66, 0.22), rgba(245, 185, 66, 0.05));
+      color: var(--accent);
+      font-weight: 600;
+    }
+    .nav-left { display: flex; align-items: center; gap: 12px; }
+    .badge-count {
+      font-size: 0.75rem; padding: 2px 8px; border-radius: 99px;
+      background: rgba(255,255,255,0.08);
+    }
+
+    .main-content {
+      flex: 1;
+      padding: 24px 28px 60px;
+      max-width: 1320px;
+      margin: 0 auto;
+      width: 100%;
+    }
+
+    /* Quick Note Composer */
+    .composer-wrapper {
+      max-width: 680px;
+      margin: 0 auto 30px;
+      background: var(--glass-bg);
+      backdrop-filter: blur(20px);
+      border: 1px solid var(--glass-border);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-card);
+      overflow: hidden;
+      transition: all 0.25s ease;
+    }
+    .composer-collapsed {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 14px 18px;
+      cursor: text;
+    }
+    .composer-collapsed span { color: var(--text-secondary); font-weight: 500; }
+    .quick-icons { display: flex; gap: 6px; }
+    .icon-btn {
+      width: 36px; height: 36px;
+      border-radius: 10px;
+      border: none;
+      background: transparent;
+      color: var(--text-secondary);
+      cursor: pointer;
+      display: grid; place-items: center;
+      font-size: 1.05rem;
+      transition: 0.18s;
+    }
+    .icon-btn:hover { background: rgba(255,255,255,0.1); color: var(--text-primary); }
+
+    .composer-expanded { display: none; padding: 16px 18px; flex-direction: column; gap: 12px; }
+    .composer-wrapper.open .composer-collapsed { display: none; }
+    .composer-wrapper.open .composer-expanded { display: flex; }
+
+    .composer-title-row { display: flex; align-items: center; gap: 8px; }
+    .composer-title {
+      flex: 1; background: transparent; border: none; outline: none;
+      color: var(--text-primary); font-size: 1.08rem; font-weight: 700;
+    }
+    .composer-body {
+      width: 100%; min-height: 85px; resize: vertical;
+      background: transparent; border: none; outline: none;
+      color: var(--text-primary); font-size: 0.94rem; line-height: 1.55;
+    }
+
+    /* Media & Drawing Previews inside Composer */
+    .media-preview-grid {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+      gap: 10px;
+    }
+    .media-thumb {
+      position: relative; border-radius: 10px; overflow: hidden;
+      border: 1px solid var(--glass-border); height: 100px;
+      background: rgba(0,0,0,0.25);
+    }
+    .media-thumb img { width: 100%; height: 100%; object-fit: cover; }
+    .media-thumb .remove-media {
+      position: absolute; top: 5px; right: 5px;
+      width: 22px; height: 22px; border-radius: 50%;
+      background: rgba(0,0,0,0.75); color: #fff; border: none; cursor: pointer;
+    }
+
+    /* Inline Drawing Studio */
+    .drawing-studio {
+      display: none;
+      flex-direction: column;
+      gap: 10px;
+      padding: 12px;
+      border-radius: 14px;
+      background: rgba(10, 12, 22, 0.65);
+      border: 1px solid var(--glass-border);
+    }
+    .drawing-studio.active { display: flex; }
+    .draw-toolbar {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px;
+    }
+    .color-dots { display: flex; gap: 6px; align-items: center; }
+    .color-dot {
+      width: 22px; height: 22px; border-radius: 50%; cursor: pointer;
+      border: 2px solid transparent; transition: 0.15s;
+    }
+    .color-dot.active { border-color: #fff; transform: scale(1.15); }
+    #noteDrawCanvas {
+      width: 100%; height: 220px;
+      background: #141829;
+      border-radius: 10px;
+      cursor: crosshair;
+      touch-action: none;
+      border: 1px dashed rgba(255,255,255,0.2);
+    }
+
+    /* Checklist Builder inside Composer */
+    .checklist-builder { display: none; flex-direction: column; gap: 6px; }
+    .checklist-builder.active { display: flex; }
+    .check-row { display: flex; align-items: center; gap: 8px; }
+    .check-row input[type="text"] {
+      flex: 1; background: rgba(255,255,255,0.05); border: 1px solid var(--glass-border);
+      padding: 6px 10px; border-radius: 8px; color: var(--text-primary); outline: none;
+    }
+
+    /* Meta Row (Priority, Labels, Reminder, Collaborators) */
+    .composer-meta {
+      display: flex; flex-wrap: wrap; gap: 8px; align-items: center;
+      padding-top: 8px; border-top: 1px solid var(--glass-border);
+    }
+    .mini-select, .mini-input {
+      background: rgba(255,255,255,0.06);
+      border: 1px solid var(--glass-border);
+      color: var(--text-primary);
+      padding: 5px 10px;
+      border-radius: 8px;
+      font-size: 0.8rem;
+      outline: none;
+    }
+    .composer-footer {
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px;
+    }
+
+    /* Notes Section & Grid */
+    .section-label {
+      font-size: 0.78rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--text-secondary);
+      margin: 22px 0 12px;
+      display: flex; align-items: center; gap: 8px;
+    }
+    .notes-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+      gap: 18px;
+      align-items: start;
+    }
+    .notes-grid.list-view { grid-template-columns: 1fr; max-width: 720px; margin: 0 auto; }
+
+    /* Glassmorphism Note Card */
+    .note-card {
+      background: var(--glass-bg);
+      backdrop-filter: blur(16px);
+      border: 1px solid var(--glass-border);
+      border-radius: var(--radius-lg);
+      padding: 18px;
+      box-shadow: var(--shadow-card);
+      transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .note-card:hover { transform: translateY(-3px); border-color: rgba(255,255,255,0.25); }
+    .note-card.dragging { opacity: 0.45; border: 2px dashed var(--accent); }
+    .note-card[data-tint="purple"] { background: linear-gradient(145deg, rgba(67, 56, 202, 0.35), rgba(30, 27, 75, 0.65)); }
+    .note-card[data-tint="magenta"] { background: linear-gradient(145deg, rgba(134, 25, 143, 0.35), rgba(49, 16, 66, 0.65)); }
+    .note-card[data-tint="emerald"] { background: linear-gradient(145deg, rgba(6, 95, 70, 0.35), rgba(17, 38, 36, 0.65)); }
+    .note-card[data-tint="amber"] { background: linear-gradient(145deg, rgba(146, 64, 14, 0.35), rgba(45, 26, 16, 0.65)); }
+
+    .card-header { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+    .card-title { font-size: 1.05rem; font-weight: 700; line-height: 1.35; }
+    .pin-btn {
+      background: rgba(255,255,255,0.08); border: none; color: var(--text-secondary);
+      width: 30px; height: 30px; border-radius: 8px; cursor: pointer; flex-shrink: 0;
+    }
+    .pin-btn.pinned { background: var(--accent); color: #111; }
+
+    .card-body { font-size: 0.9rem; color: var(--text-secondary); line-height: 1.55; white-space: pre-line; }
+    .card-media img {
+      width: 100%; border-radius: 10px; margin-top: 4px;
+      border: 1px solid var(--glass-border); max-height: 220px; object-fit: cover;
+    }
+
+    /* Progress bar for checklists */
+    .progress-wrap { height: 5px; background: rgba(255,255,255,0.1); border-radius: 99px; overflow: hidden; }
+    .progress-bar { height: 100%; background: linear-gradient(90deg, #10b981, #34d399); transition: width 0.25s; }
+
+    .card-checklist { display: flex; flex-direction: column; gap: 6px; }
+    .card-check-item {
+      display: flex; align-items: flex-start; gap: 8px; font-size: 0.88rem; cursor: pointer;
+    }
+    .card-check-item.done span { text-decoration: line-through; opacity: 0.55; }
+
+    /* Tags & Collaborators on Card */
+    .tag-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+    .chip {
+      font-size: 0.74rem; padding: 3px 9px; border-radius: 99px;
+      background: rgba(255,255,255,0.09); color: var(--text-primary); font-weight: 500;
+    }
+    .chip.high { background: rgba(239, 68, 68, 0.22); color: #fca5a5; }
+    .chip.medium { background: rgba(245, 158, 11, 0.22); color: #fcd34d; }
+
+    .collab-stack { display: flex; align-items: center; margin-top: 2px; }
+    .collab-stack .avatar {
+      width: 24px; height: 24px; font-size: 0.68rem;
+      border: 2px solid #161a2c; margin-left: -6px;
+    }
+    .collab-stack .avatar:first-child { margin-left: 0; }
+
+    .card-actions {
+      display: flex; justify-content: space-between; align-items: center;
+      padding-top: 8px; border-top: 1px solid rgba(255,255,255,0.07);
+      opacity: 0.85;
+    }
+
+    /* Modals */
+    .modal-backdrop {
+      position: fixed; inset: 0; z-index: 100;
+      background: rgba(5, 7, 15, 0.72);
+      backdrop-filter: blur(8px);
+      display: none; place-items: center; padding: 16px;
+    }
+    .modal-backdrop.open { display: grid; }
+    .modal-card {
+      width: 100%; max-width: 440px;
+      background: #161b2e;
+      border: 1px solid var(--glass-border);
+      border-radius: 20px;
+      padding: 24px;
+      box-shadow: 0 24px 60px rgba(0,0,0,0.6);
+      display: flex; flex-direction: column; gap: 14px;
+    }
+    .form-group { display: flex; flex-direction: column; gap: 6px; }
+    .form-group label { font-size: 0.82rem; color: var(--text-secondary); }
+    .form-group input, .form-group select {
+      padding: 10px 12px; border-radius: 10px;
+      border: 1px solid var(--glass-border);
+      background: rgba(255,255,255,0.06); color: #fff; outline: none;
+    }
+    .auth-tabs { display: flex; gap: 8px; background: rgba(255,255,255,0.05); padding: 4px; border-radius: 12px; }
+    .auth-tab {
+      flex: 1; padding: 8px; border: none; border-radius: 9px;
+      background: transparent; color: var(--text-secondary); font-weight: 600; cursor: pointer;
+    }
+    .auth-tab.active { background: var(--primary-btn); color: #fff; }
+
+    .collab-list-item {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 8px 10px; border-radius: 10px; background: rgba(255,255,255,0.05);
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed; bottom: 22px; right: 22px; z-index: 200;
+      background: #1e253d; color: #fff; border: 1px solid var(--accent);
+      padding: 12px 18px; border-radius: 12px; font-size: 0.88rem;
+      box-shadow: 0 12px 30px rgba(0,0,0,0.45);
+      transform: translateY(120%); transition: transform 0.25s ease;
+    }
+    .toast.show { transform: translateY(0); }
+
+    @media (max-width: 820px) {
+      .sidebar { position: fixed; left: 0; top: 66px; bottom: 0; z-index: 45; transform: translateX(-100%); }
+      .sidebar.open { transform: translateX(0); }
+      .main-content { padding: 18px 14px 60px; }
+    }
+  </style>
+</head>
+<body>
+
+<canvas id="bgCanvas"></canvas>
+
+<!-- HEADER -->
+<header class="topbar">
+  <div class="brand">
+    <button class="icon-btn" id="menuToggle" title="Menu">☰</button>
+    <div class="brand-icon">💡</div>
+    <div>KeepFlow <span>AI</span></div>
+  </div>
+
+  <div class="search-box">
+    <span class="icon-left">🔍</span>
+    <input type="text" id="searchInput" placeholder="Tìm kiếm ghi chú, công việc, nhãn, người cộng tác..." />
+    <kbd>Ctrl K</kbd>
+  </div>
+
+  <div class="header-actions">
+    <button class="btn-pill active" id="toggleAnimBtn">✨ Nền động</button>
+    <button class="btn-pill" id="toggleViewBtn" title="Đổi bố cục">⊞ Lưới</button>
+    <button class="icon-btn" id="themeToggle" title="Đổi giao diện Sáng/Tối">☀️</button>
+    <div id="authHeaderSlot"></div>
+  </div>
+</header>
+
+<div class="app-shell">
+  <!-- SIDEBAR -->
+  <aside class="sidebar" id="sidebar">
+    <div class="nav-item active" data-filter="all">
+      <div class="nav-left">💡 <span>Ghi chú</span></div>
+      <span class="badge-count" id="countAll">0</span>
+    </div>
+    <div class="nav-item" data-filter="reminders">
+      <div class="nav-left">🔔 <span>Lời nhắc</span></div>
+      <span class="badge-count" id="countReminders">0</span>
+    </div>
+    <div class="nav-item" data-filter="collab">
+      <div class="nav-left">👥 <span>Được chia sẻ</span></div>
+      <span class="badge-count" id="countCollab">0</span>
+    </div>
+    <div class="nav-item" data-filter="high">
+      <div class="nav-left">🚩 <span>Ưu tiên cao</span></div>
+    </div>
+    <div class="nav-item" data-filter="Công việc"><div class="nav-left">🏷️ <span>Công việc</span></div></div>
+    <div class="nav-item" data-filter="Học tập"><div class="nav-left">🏷️ <span>Học tập</span></div></div>
+    <div class="nav-item" data-filter="Ý tưởng"><div class="nav-left">🏷️ <span>Ý tưởng</span></div></div>
+    <div class="nav-item" data-filter="Cá nhân"><div class="nav-left">🏷️ <span>Cá nhân</span></div></div>
+    <hr style="border-color: var(--glass-border); margin: 8px 0;">
+    <div class="nav-item" id="exportJsonBtn"><div class="nav-left">💾 <span>Sao lưu JSON</span></div></div>
+    <div class="nav-item" data-filter="archive"><div class="nav-left">📦 <span>Lưu trữ</span></div></div>
+    <div class="nav-item" data-filter="trash"><div class="nav-left">🗑️ <span>Thùng rác</span></div></div>
+  </aside>
+
+  <!-- MAIN WORKSPACE -->
+  <main class="main-content">
+    <!-- NEW NOTE COMPOSER (Với Vẽ phác thảo, Thêm ảnh, Cộng tác, AI) -->
+    <section class="composer-wrapper" id="composer">
+      <div class="composer-collapsed" id="composerCollapsed">
+        <span>Tạo ghi chú nhanh... (Nhấn N hoặc dán ảnh Ctrl+V)</span>
+        <div class="quick-icons">
+          <button class="icon-btn" id="quickCheckBtn" title="Tạo danh sách việc">☑️</button>
+          <button class="icon-btn" id="quickDrawBtn" title="Vẽ phác thảo ngay">🎨</button>
+          <button class="icon-btn" id="quickImgBtn" title="Thêm hình ảnh">🖼️</button>
+        </div>
+      </div>
+
+      <div class="composer-expanded" id="composerExpanded">
+        <div class="composer-title-row">
+          <input type="text" class="composer-title" id="noteTitle" placeholder="Tiêu đề ghi chú..." />
+          <button class="icon-btn" id="composerPinBtn" title="Ghim lên đầu">📌</button>
+        </div>
+
+        <textarea class="composer-body" id="noteBody" placeholder="Viết nội dung ghi chú, ý tưởng hoặc dán ảnh trực tiếp..."></textarea>
+
+        <!-- Checklist Builder -->
+        <div class="checklist-builder" id="checklistBuilder">
+          <div id="checklistItems"></div>
+          <button type="button" class="btn-pill" id="addCheckRowBtn" style="width: fit-content;">+ Thêm mục công việc</button>
+        </div>
+
+        <!-- Integrated HTML5 Drawing Studio -->
+        <div class="drawing-studio" id="drawingStudio">
+          <div class="draw-toolbar">
+            <div class="color-dots" id="colorPalette">
+              <div class="color-dot active" data-color="#ffffff" style="background:#ffffff"></div>
+              <div class="color-dot" data-color="#f5b942" style="background:#f5b942"></div>
+              <div class="color-dot" data-color="#ec4899" style="background:#ec4899"></div>
+              <div class="color-dot" data-color="#38bdf8" style="background:#38bdf8"></div>
+              <div class="color-dot" data-color="#34d399" style="background:#34d399"></div>
+              <div class="color-dot" data-color="#141829" title="Tẩy" style="background:#141829; border:1px solid #666"></div>
+            </div>
+            <div style="display:flex; gap:6px; align-items:center;">
+              <select id="brushSize" class="mini-select">
+                <option value="2">Nét mảnh</option>
+                <option value="5" selected>Nét vừa</option>
+                <option value="11">Nét đậm</option>
+              </select>
+              <button type="button" class="btn-pill" id="undoDrawBtn">↩ Hoàn tác</button>
+              <button type="button" class="btn-pill" id="clearDrawBtn">Xóa bảng</button>
+              <button type="button" class="btn-pill btn-primary" id="attachDrawBtn">✔ Đính kèm nét vẽ</button>
+            </div>
+          </div>
+          <canvas id="noteDrawCanvas"></canvas>
+        </div>
+
+        <!-- Image & Drawing Attachments Preview -->
+        <div class="media-preview-grid" id="composerMediaGrid"></div>
+
+        <!-- Collaborator Preview inside Composer -->
+        <div id="composerCollabPreview" class="collab-stack"></div>
+
+        <!-- Meta Options -->
+        <div class="composer-meta">
+          <select id="notePriority" class="mini-select">
+            <option value="normal">⚪ Bình thường</option>
+            <option value="medium">🟡 Trung bình</option>
+            <option value="high">🔴 Ưu tiên cao</option>
+          </select>
+          <select id="noteLabel" class="mini-select">
+            <option value="Công việc">#Công việc</option>
+            <option value="Học tập">#Học tập</option>
+            <option value="Ý tưởng">#Ý tưởng</option>
+            <option value="Cá nhân">#Cá nhân</option>
+          </select>
+          <select id="noteTint" class="mini-select">
+            <option value="default">Màu kính: Mặc định</option>
+            <option value="purple">Tím Aurora</option>
+            <option value="magenta">Hồng Nebula</option>
+            <option value="emerald">Xanh Ngọc</option>
+            <option value="amber">Vàng Hổ Phách</option>
+          </select>
+          <input type="datetime-local" id="noteReminder" class="mini-input" title="Đặt lời nhắc" />
+        </div>
+
+        <!-- Action Toolbar -->
+        <div class="composer-footer">
+          <div style="display:flex; flex-wrap:wrap; gap:4px;">
+            <button type="button" class="icon-btn" id="toggleCheckBtn" title="Bật/tắt Checklist">☑️</button>
+            <button type="button" class="icon-btn" id="toggleDrawBtn" title="Bảng vẽ phác thảo">🎨</button>
+            <label class="icon-btn" title="Tải ảnh lên" style="cursor:pointer;">
+              🖼️ <input type="file" id="imageFileInput" accept="image/*" multiple hidden />
+            </label>
+            <button type="button" class="icon-btn" id="openCollabComposerBtn" title="Thêm người cộng tác">👥</button>
+            <button type="button" class="btn-pill" id="aiMagicBtn" title="AI tối ưu nội dung">✨ AI Tách việc & Gợi ý</button>
+          </div>
+          <div style="display:flex; gap:8px;">
+            <button type="button" class="btn-pill" id="closeComposerBtn">Đóng</button>
+            <button type="button" class="btn-pill btn-primary" id="saveNoteBtn">Lưu ghi chú</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- PINNED SECTION -->
+    <div id="pinnedSection">
+      <div class="section-label">📌 ĐÃ GHIM (Kéo thả để sắp xếp thứ tự ưu tiên)</div>
+      <div class="notes-grid" id="pinnedGrid"></div>
+    </div>
+
+    <!-- OTHER NOTES SECTION -->
+    <div id="otherSection">
+      <div class="section-label" id="otherSectionTitle">KHÁC</div>
+      <div class="notes-grid" id="otherGrid"></div>
+    </div>
+  </main>
+</div>
+
+<!-- MODAL: ĐĂNG KÝ / ĐĂNG NHẬP -->
+<div class="modal-backdrop" id="authModal">
+  <div class="modal-card">
+    <div style="display:flex; justify-content:space-between; align-items:center;">
+      <h3>Tài khoản KeepFlow AI</h3>
+      <button class="icon-btn" onclick="closeModal('authModal')">✕</button>
+    </div>
+    <div class="auth-tabs">
+      <button class="auth-tab active" id="tabLogin" onclick="switchAuthTab('login')">Đăng nhập</button>
+      <button class="auth-tab" id="tabRegister" onclick="switchAuthTab('register')">Đăng ký</button>
+    </div>
+
+    <form id="authForm" style="display:flex; flex-direction:column; gap:12px;">
+      <div class="form-group" id="registerNameGroup" style="display:none;">
+        <label>Họ và tên hiển thị</label>
+        <input type="text" id="authName" placeholder="VD: Nguyễn Huỳnh Quang" />
+      </div>
+      <div class="form-group">
+        <label>Email</label>
+        <input type="email" id="authEmail" required placeholder="ban@example.com" />
+      </div>
+      <div class="form-group">
+        <label>Mật khẩu</label>
+        <input type="password" id="authPassword" required placeholder="••••••••" />
+      </div>
+      <button type="submit" class="btn-pill btn-primary" style="justify-content:center; padding:11px;" id="authSubmitBtn">
+        Đăng nhập ngay
+      </button>
+      <button type="button" class="btn-pill" style="justify-content:center;" onclick="loginDemoAccount()">
+        ⚡ Trải nghiệm nhanh bằng Tài khoản Demo
+      </button>
+    </form>
+  </div>
+</div>
+
+<!-- MODAL: CỘNG TÁC & CHIA SẺ -->
+<div class="modal-backdrop" id="collabModal">
+  <div class="modal-card">
+    <div style="display:flex; justify-content:space-between; align-items:center;">
+      <h3>👥 Cộng tác ghi chú</h3>
+      <button class="icon-btn" onclick="closeModal('collabModal')">✕</button>
+    </div>
+    <p style="font-size:0.84rem; color:var(--text-secondary);">Mời thành viên cùng xem hoặc chỉnh sửa ghi chú này theo thời gian thực.</p>
+    <div style="display:flex; gap:8px;">
+      <input type="email" id="collabEmailInput" placeholder="Nhập email thành viên..." style="flex:1; padding:9px 12px; border-radius:10px; border:1px solid var(--glass-border); background:rgba(255,255,255,0.06); color:#fff;">
+      <select id="collabRoleSelect" class="mini-select">
+        <option value="editor">Chỉnh sửa</option>
+        <option value="viewer">Chỉ xem</option>
+      </select>
+      <button class="btn-pill btn-primary" id="addCollabBtn">Thêm</button>
+    </div>
+
+    <!-- Gợi ý thành viên nhanh -->
+    <div style="display:flex; flex-wrap:wrap; gap:6px;">
+      <span style="font-size:0.76rem; color:var(--text-secondary); width:100%;">Gợi ý nhanh:</span>
+      <button type="button" class="chip" style="cursor:pointer; border:none;" onclick="quickAddCollab('hoangnguyen.ai@fpt.edu.vn')">+ Hoàng Nguyên</button>
+      <button type="button" class="chip" style="cursor:pointer; border:none;" onclick="quickAddCollab('minhthu.design@gmail.com')">+ Minh Thư UI/UX</button>
+    </div>
+
+    <div id="collabMembersList" style="display:flex; flex-direction:column; gap:8px; max-height:190px; overflow-y:auto;"></div>
+    <button class="btn-pill" style="justify-content:center;" onclick="copyShareLink()">🔗 Sao chép liên kết chia sẻ</button>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* =========================================================
+   1. STATE & MULTI-USER STORAGE ENGINE
+   ========================================================= */
+const AVATAR_COLORS = ['#6366f1', '#ec4899', '#10b981', '#f59e0b', '#06b6d4', '#8b5cf6'];
+let currentUser = JSON.parse(localStorage.getItem('keepflow_session')) || null;
+let usersDB = JSON.parse(localStorage.getItem('keepflow_users')) || [];
+let notes = [];
+let currentFilter = 'all';
+let isListView = false;
+let animEnabled = true;
+
+// Composer temporary state
+let composerPinned = false;
+let composerMedia = []; // Array of base64 dataURLs
+let composerCollabs = []; // Array of { email, name, role, color }
+let activeCollabNoteId = null; // null = creating new note, string = editing existing note
+
+function getStorageKey() {
+  return currentUser ? `keepflow_notes_${currentUser.email}` : 'keepflow_notes_guest';
+}
+
+function getDefaultNotes() {
+  const now = Date.now();
+  return [
+    {
+      id: 'note-1',
+      title: 'Lộ trình triển khai KeepFlow AI v2.0',
+      body: '',
+      checklist: [
+        { text: 'Hoàn thiện hiệu ứng nền động 60 FPS (Cực quang & Mạng hạt)', done: true },
+        { text: 'Tích hợp giao diện Glassmorphism mờ kính đa lớp', done: true },
+        { text: 'Bổ sung bảng vẽ phác thảo trực tiếp & tải ảnh khi tạo ghi chú', done: true },
+        { text: 'Sửa lỗi thứ tự ghim & thêm tính năng cộng tác nhóm', done: false }
+      ],
+      media: [],
+      collaborators: [
+        { email: 'hoangnguyen.ai@fpt.edu.vn', name: 'Hoàng Nguyên', role: 'editor', color: '#ec4899' }
+      ],
+      priority: 'high',
+      label: 'Công việc',
+      tint: 'purple',
+      reminder: '2026-12-10T09:00',
+      isPinned: true,
+      pinnedAt: now + 2000,
+      pinOrder: 1,
+      order: 1,
+      status: 'active'
+    },
+    {
+      id: 'note-2',
+      title: 'Danh sách tài liệu nghiên cứu AI & Canvas',
+      body: 'Tổng hợp các kỹ thuật tối ưu requestAnimationFrame và hiệu ứng Radial Spotlight trên HTML5 Canvas.',
+      checklist: [],
+      media: [],
+      collaborators: [],
+      priority: 'high',
+      label: 'Học tập',
+      tint: 'magenta',
+      reminder: '',
+      isPinned: true,
+      pinnedAt: now + 1000,
+      pinOrder: 2,
+      order: 2,
+      status: 'active'
+    },
+    {
+      id: 'note-3',
+      title: 'Ghi chú học tập: Nguyên lý thiết kế UI hiện đại',
+      body: '1. Độ tương phản rõ ràng giữa chữ và nền mờ.\n2. Chuyển động mượt mà 60 FPS không gây giật lag.\n3. Phân cấp thông tin trực quan bằng nhãn màu và ghim ưu tiên.',
+      checklist: [],
+      media: [],
+      collaborators: [],
+      priority: 'normal',
+      label: 'Học tập',
+      tint: 'default',
+      reminder: '',
+      isPinned: false,
+      pinnedAt: 0,
+      pinOrder: 999,
+      order: 1,
+      status: 'active'
+    }
+  ];
+}
+
+function loadNotes() {
+  const raw = localStorage.getItem(getStorageKey());
+  notes = raw ? JSON.parse(raw) : getDefaultNotes();
+  saveNotes();
+}
+
+function saveNotes() {
+  localStorage.setItem(getStorageKey(), JSON.stringify(notes));
+  renderNotes();
+}
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2800);
+}
+
+/* =========================================================
+   2. AUTHENTICATION (ĐĂNG KÝ / ĐĂNG NHẬP)
+   ========================================================= */
+let authMode = 'login';
+
+function renderAuthHeader() {
+  const slot = document.getElementById('authHeaderSlot');
+  if (!currentUser) {
+    slot.innerHTML = `<button class="btn-pill btn-primary" onclick="openModal('authModal')">👤 Đăng nhập</button>`;
+  } else {
+    const initials = currentUser.name.split(' ').map(w => w[0]).slice(-2).join('').toUpperCase();
+    slot.innerHTML = `
+      <div class="user-chip" onclick="logoutUser()" title="Nhấn để đăng xuất (${currentUser.email})">
+        <div class="avatar" style="background:${currentUser.color}">${initials}</div>
+        <span style="font-size:0.84rem; font-weight:600;">${currentUser.name}</span>
+      </div>
+    `;
+  }
+}
+
+function switchAuthTab(mode) {
+  authMode = mode;
+  document.getElementById('tabLogin').classList.toggle('active', mode === 'login');
+  document.getElementById('tabRegister').classList.toggle('active', mode === 'register');
+  document.getElementById('registerNameGroup').style.display = mode === 'register' ? 'flex' : 'none';
+  document.getElementById('authSubmitBtn').textContent = mode === 'register' ? 'Tạo tài khoản mới' : 'Đăng nhập ngay';
+}
+
+document.getElementById('authForm').addEventListener('submit', (e) => {
+  e.preventDefault();
+  const email = document.getElementById('authEmail').value.trim().toLowerCase();
+  const pass = document.getElementById('authPassword').value;
+  const name = document.getElementById('authName').value.trim() || email.split('@')[0];
+
+  if (authMode === 'register') {
+    if (usersDB.some(u => u.email === email)) {
+      return showToast('⚠️ Email này đã được đăng ký!');
+    }
+    const newUser = {
+      name,
+      email,
+      pass,
+      color: AVATAR_COLORS[usersDB.length % AVATAR_COLORS.length]
+    };
+    usersDB.push(newUser);
+    localStorage.setItem('keepflow_users', JSON.stringify(usersDB));
+    // Migrate guest notes if user has no notes yet
+    const guestData = localStorage.getItem('keepflow_notes_guest');
+    if (guestData && !localStorage.getItem(`keepflow_notes_${email}`)) {
+      localStorage.setItem(`keepflow_notes_${email}`, guestData);
+    }
+    currentUser = newUser;
+    showToast(`🎉 Chào mừng ${name} đến với KeepFlow AI!`);
+  } else {
+    const found = usersDB.find(u => u.email === email && u.pass === pass);
+    if (!found) {
+      return showToast('❌ Sai email hoặc mật khẩu!');
+    }
+    currentUser = found;
+    showToast(`👋 Xin chào trở lại, ${found.name}!`);
+  }
+
+  localStorage.setItem('keepflow_session', JSON.stringify(currentUser));
+  closeModal('authModal');
+  renderAuthHeader();
+  loadNotes();
+});
+
+function loginDemoAccount() {
+  currentUser = {
+    name: 'Huỳnh Quang',
+    email: 'quang.ai@keepflow.vn',
+    color: '#6366f1'
+  };
+  localStorage.setItem('keepflow_session', JSON.stringify(currentUser));
+  closeModal('authModal');
+  renderAuthHeader();
+  loadNotes();
+  showToast('⚡ Đã đăng nhập tài khoản Demo!');
+}
+
+function logoutUser() {
+  if (confirm(`Đăng xuất khỏi tài khoản ${currentUser.name}?`)) {
+    currentUser = null;
+    localStorage.removeItem('keepflow_session');
+    renderAuthHeader();
+    loadNotes();
+    showToast('Đã đăng xuất về chế độ Khách.');
+  }
+}
+
+/* =========================================================
+   3. FIXED PIN ORDERING & DRAG-AND-DROP ENGINE
+   ========================================================= */
+function togglePinNote(id) {
+  const note = notes.find(n => n.id === id);
+  if (!note) return;
+
+  note.isPinned = !note.isPinned;
+  if (note.isPinned) {
+    // Đưa thẻ vừa ghim lên vị trí đầu tiên (pinOrder nhỏ nhất)
+    const pinnedList = notes.filter(n => n.isPinned && n.id !== id);
+    const minPinOrder = pinnedList.length ? Math.min(...pinnedList.map(n => n.pinOrder ?? 0)) : 1;
+    note.pinOrder = minPinOrder - 1;
+    note.pinnedAt = Date.now();
+    showToast('📌 Đã ghim ghi chú lên đầu!');
+  } else {
+    note.pinnedAt = 0;
+    const unpinnedList = notes.filter(n => !n.isPinned && n.id !== id);
+    const minOrder = unpinnedList.length ? Math.min(...unpinnedList.map(n => n.order ?? 0)) : 1;
+    note.order = minOrder - 1;
+    showToast('Đã bỏ ghim ghi chú.');
+  }
+  saveNotes();
+}
+
+let draggedNoteId = null;
+
+function handleDragStart(e, id) {
+  draggedNoteId = id;
+  e.currentTarget.classList.add('dragging');
+}
+
+function handleDragEnd(e) {
+  e.currentTarget.classList.remove('dragging');
+  draggedNoteId = null;
+}
+
+function handleDrop(e, targetId) {
+  e.preventDefault();
+  if (!draggedNoteId || draggedNoteId === targetId) return;
+
+  const srcNote = notes.find(n => n.id === draggedNoteId);
+  const tgtNote = notes.find(n => n.id === targetId);
+  if (!srcNote || !tgtNote) return;
+
+  // Nếu kéo từ mục Khác vào mục Đã ghim (hoặc ngược lại), tự động cập nhật trạng thái ghim
+  srcNote.isPinned = tgtNote.isPinned;
+
+  const group = notes
+    .filter(n => n.status === 'active' && n.isPinned === tgtNote.isPinned)
+    .sort((a, b) => tgtNote.isPinned ? (a.pinOrder - b.pinOrder) : (a.order - b.order));
+
+  const fromIdx = group.findIndex(n => n.id === draggedNoteId);
+  const toIdx = group.findIndex(n => n.id === targetId);
+  if (fromIdx > -1) group.splice(fromIdx, 1);
+  group.splice(toIdx, 0, srcNote);
+
+  // Ghi lại chỉ số thứ tự chuẩn xác cho toàn nhóm
+  group.forEach((item, index) => {
+    if (tgtNote.isPinned) item.pinOrder = index + 1;
+    else item.order = index + 1;
+  });
+
+  saveNotes();
+}
+
+/* =========================================================
+   4. COMPOSER: DRAWING CANVAS + IMAGE COMPRESSION + AI
+   ========================================================= */
+const composer = document.getElementById('composer');
+const drawCanvas = document.getElementById('noteDrawCanvas');
+const drawCtx = drawCanvas.getContext('2d');
+let isDrawing = false;
+let brushColor = '#ffffff';
+let drawHistory = [];
+
+function openComposer(mode = 'text') {
+  composer.classList.add('open');
+  if (mode === 'checklist') {
+    document.getElementById('checklistBuilder').classList.add('active');
+    if (!document.getElementById('checklistItems').children.length) addChecklistInputRow();
+  }
+  if (mode === 'draw') {
+    document.getElementById('drawingStudio').classList.add('active');
+    initDrawCanvasSize();
+  }
+  if (mode === 'image') {
+    document.getElementById('imageFileInput').click();
+  }
+  document.getElementById('noteTitle').focus();
+}
+
+function initDrawCanvasSize() {
+  const rect = drawCanvas.getBoundingClientRect();
+  if (rect.width === 0) return;
+  drawCanvas.width = rect.width;
+  drawCanvas.height = 220;
+  drawCtx.lineCap = 'round';
+  drawCtx.lineJoin = 'round';
+}
+
+// Drawing Events
+drawCanvas.addEventListener('pointerdown', (e) => {
+  isDrawing = true;
+  drawHistory.push(drawCanvas.toDataURL());
+  const rect = drawCanvas.getBoundingClientRect();
+  drawCtx.beginPath();
+  drawCtx.moveTo(e.clientX - rect.left, e.clientY - rect.top);
+});
+
+drawCanvas.addEventListener('pointermove', (e) => {
+  if (!isDrawing) return;
+  const rect = drawCanvas.getBoundingClientRect();
+  drawCtx.strokeStyle = brushColor;
+  drawCtx.lineWidth = Number(document.getElementById('brushSize').value);
+  drawCtx.lineTo(e.clientX - rect.left, e.clientY - rect.top);
+  drawCtx.stroke();
+});
+
+window.addEventListener('pointerup', () => { isDrawing = false; });
+
+document.querySelectorAll('.color-dot').forEach(dot => {
+  dot.addEventListener('click', () => {
+    document.querySelectorAll('.color-dot').forEach(d => d.classList.remove('active'));
+    dot.classList.add('active');
+    brushColor = dot.dataset.color;
+  });
+});
+
+document.getElementById('undoDrawBtn').onclick = () => {
+  if (!drawHistory.length) return;
+  const img = new Image();
+  img.onload = () => {
+    drawCtx.clearRect(0, 0, drawCanvas.width, drawCanvas.height);
+    drawCtx.drawImage(img, 0, 0);
+  };
+  img.src = drawHistory.pop();
+};
+
+document.getElementById('clearDrawBtn').onclick = () => {
+  drawHistory.push(drawCanvas.toDataURL());
+  drawCtx.clearRect(0, 0, drawCanvas.width, drawCanvas.height);
+};
+
+document.getElementById('attachDrawBtn').onclick = () => {
+  const dataUrl = drawCanvas.toDataURL('image/png');
+  composerMedia.push(dataUrl);
+  renderComposerMedia();
+  document.getElementById('drawingStudio').classList.remove('active');
+  showToast('🎨 Đã đính kèm bản vẽ vào ghi chú!');
+};
+
+// Image Upload & Auto-Compression (Chống tràn LocalStorage)
+function compressAndAttachImage(file) {
+  const reader = new FileReader();
+  reader.onload = (ev) => {
+    const img = new Image();
+    img.onload = () => {
+      const maxW = 900;
+      const scale = Math.min(1, maxW / img.width);
+      const c = document.createElement('canvas');
+      c.width = img.width * scale;
+      c.height = img.height * scale;
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      composerMedia.push(c.toDataURL('image/jpeg', 0.8));
+      renderComposerMedia();
+      openComposer('text');
+      showToast('🖼️ Đã thêm ảnh vào ghi chú!');
+    };
+    img.src = ev.target.result;
+  };
+  reader.readAsDataURL(file);
+}
+
+document.getElementById('imageFileInput').addEventListener('change', (e) => {
+  Array.from(e.target.files).forEach(compressAndAttachImage);
+  e.target.value = '';
+});
+
+// Paste Image directly via Ctrl+V
+window.addEventListener('paste', (e) => {
+  const items = e.clipboardData?.items || [];
+  for (const item of items) {
+    if (item.type.startsWith('image/')) {
+      compressAndAttachImage(item.getAsFile());
+    }
+  }
+});
+
+function renderComposerMedia() {
+  const grid = document.getElementById('composerMediaGrid');
+  grid.innerHTML = composerMedia.map((src, idx) => `
+    <div class="media-thumb">
+      <img src="${src}" alt="Attachment" />
+      <button type="button" class="remove-media" onclick="removeComposerMedia(${idx})">×</button>
+    </div>
+  `).join('');
+}
+
+function removeComposerMedia(idx) {
+  composerMedia.splice(idx, 1);
+  renderComposerMedia();
+}
+
+// Checklist Builder
+function addChecklistInputRow(val = '') {
+  const container = document.getElementById('checklistItems');
+  const row = document.createElement('div');
+  row.className = 'check-row';
+  row.innerHTML = `
+    <input type="checkbox" />
+    <input type="text" value="${val}" placeholder="Nhập đầu việc..." />
+    <button type="button" class="icon-btn" onclick="this.parentElement.remove()">✕</button>
+  `;
+  container.appendChild(row);
+}
+
+// KeepFlow AI Smart Helper (Tự động chuyển văn bản thành Checklist + Gợi ý nhãn)
+document.getElementById('aiMagicBtn').onclick = () => {
+  const bodyEl = document.getElementById('noteBody');
+  const titleEl = document.getElementById('noteTitle');
+  const text = bodyEl.value.trim();
+  if (!text && !titleEl.value.trim()) {
+    return showToast('✨ Hãy nhập vài dòng ý tưởng để AI xử lý!');
+  }
+
+  const lines = text.split(/\n|\.(?=\s)/).map(s => s.trim()).filter(Boolean);
+  if (lines.length >= 2) {
+    document.getElementById('checklistBuilder').classList.add('active');
+    const container = document.getElementById('checklistItems');
+    container.innerHTML = '';
+    lines.forEach(line => addChecklistInputRow(line.replace(/^[-*•\d.]+\s*/, '')));
+    bodyEl.value = '';
+    showToast('✨ AI đã chuyển nội dung thành danh sách việc cần làm!');
+  }
+
+  // Tự động nhận diện nhãn thông minh
+  const fullText = (titleEl.value + ' ' + text).toLowerCase();
+  if (/code|api|deploy|lập trình|dự án|meeting|họp/.test(fullText)) {
+    document.getElementById('noteLabel').value = 'Công việc';
+  } else if (/học|bài|nghiên cứu|sách|ôn tập/.test(fullText)) {
+    document.getElementById('noteLabel').value = 'Học tập';
+  } else if (/ý tưởng|thiết kế|ui|ux|sáng tạo/.test(fullText)) {
+    document.getElementById('noteLabel').value = 'Ý tưởng';
+  }
+};
+
+/* =========================================================
+   5. COLLABORATION (CỘNG TÁC THÊM NGƯỜI KHÁC)
+   ========================================================= */
+function openCollabModal(noteId = null) {
+  activeCollabNoteId = noteId;
+  renderCollabModalList();
+  openModal('collabModal');
+}
+
+function getTargetCollabArray() {
+  if (!activeCollabNoteId) return composerCollabs;
+  const note = notes.find(n => n.id === activeCollabNoteId);
+  return note ? note.collaborators : [];
+}
+
+function quickAddCollab(email) {
+  document.getElementById('collabEmailInput').value = email;
+  document.getElementById('addCollabBtn').click();
+}
+
+document.getElementById('addCollabBtn').onclick = () => {
+  const emailInput = document.getElementById('collabEmailInput');
+  const email = emailInput.value.trim().toLowerCase();
+  const role = document.getElementById('collabRoleSelect').value;
+  if (!email || !email.includes('@')) return showToast('⚠️ Vui lòng nhập email hợp lệ!');
+
+  const list = getTargetCollabArray();
+  if (list.some(c => c.email === email)) return showToast('Thành viên này đã có trong danh sách!');
+
+  list.push({
+    email,
+    name: email.split('@')[0],
+    role,
+    color: AVATAR_COLORS[list.length % AVATAR_COLORS.length]
+  });
+
+  emailInput.value = '';
+  renderCollabModalList();
+  if (activeCollabNoteId) saveNotes();
+  else renderComposerCollabs();
+  showToast(`👥 Đã thêm ${email} vào ghi chú!`);
+};
+
+function removeCollaborator(idx) {
+  const list = getTargetCollabArray();
+  list.splice(idx, 1);
+  renderCollabModalList();
+  if (activeCollabNoteId) saveNotes();
+  else renderComposerCollabs();
+}
+
+function renderCollabModalList() {
+  const list = getTargetCollabArray();
+  const container = document.getElementById('collabMembersList');
+  if (!list.length) {
+    container.innerHTML = `<div style="font-size:0.82rem; color:var(--text-secondary);">Chưa có người cộng tác nào.</div>`;
+    return;
+  }
+  container.innerHTML = list.map((c, i) => `
+    <div class="collab-list-item">
+      <div style="display:flex; align-items:center; gap:8px;">
+        <div class="avatar" style="background:${c.color}; width:26px; height:26px; font-size:0.72rem;">${c.name[0].toUpperCase()}</div>
+        <div>
+          <div style="font-size:0.85rem; font-weight:600;">${c.email}</div>
+          <div style="font-size:0.72rem; color:var(--text-secondary);">${c.role === 'editor' ? 'Quyền: Chỉnh sửa' : 'Quyền: Chỉ xem'}</div>
+        </div>
+      </div>
+      <button class="icon-btn" onclick="removeCollaborator(${i})">✕</button>
+    </div>
+  `).join('');
+}
+
+function renderComposerCollabs() {
+  const el = document.getElementById('composerCollabPreview');
+  el.innerHTML = composerCollabs.map(c => `
+    <div class="avatar" style="background:${c.color}" title="${c.email} (${c.role})">${c.name[0].toUpperCase()}</div>
+  `).join('');
+}
+
+function copyShareLink() {
+  navigator.clipboard?.writeText(window.location.href);
+  showToast('🔗 Đã sao chép liên kết chia sẻ ghi chú!');
+}
+
+/* =========================================================
+   6. SAVE & RENDER NOTES
+   ========================================================= */
+document.getElementById('saveNoteBtn').onclick = () => {
+  const title = document.getElementById('noteTitle').value.trim();
+  const body = document.getElementById('noteBody').value.trim();
+  const checklist = Array.from(document.querySelectorAll('#checklistItems .check-row'))
+    .map(row => ({
+      done: row.querySelector('input[type="checkbox"]').checked,
+      text: row.querySelector('input[type="text"]').value.trim()
+    }))
+    .filter(item => item.text);
+
+  if (!title && !body && !checklist.length && !composerMedia.length) {
+    return resetComposer();
+  }
+
+  const pinnedList = notes.filter(n => n.isPinned);
+  const unpinnedList = notes.filter(n => !n.isPinned);
+
+  const newNote = {
+    id: 'note-' + Date.now(),
+    title: title || 'Ghi chú không tiêu đề',
+    body,
+    checklist,
+    media: [...composerMedia],
+    collaborators: [...composerCollabs],
+    priority: document.getElementById('notePriority').value,
+    label: document.getElementById('noteLabel').value,
+    tint: document.getElementById('noteTint').value,
+    reminder: document.getElementById('noteReminder').value,
+    isPinned: composerPinned,
+    pinnedAt: composerPinned ? Date.now() : 0,
+    pinOrder: composerPinned ? (pinnedList.length ? Math.min(...pinnedList.map(n => n.pinOrder)) - 1 : 1) : 999,
+    order: !composerPinned ? (unpinnedList.length ? Math.min(...unpinnedList.map(n => n.order)) - 1 : 1) : 999,
+    status: 'active'
+  };
+
+  notes.unshift(newNote);
+  saveNotes();
+  resetComposer();
+  showToast('✅ Đã lưu ghi chú mới!');
+};
+
+function resetComposer() {
+  composer.classList.remove('open');
+  document.getElementById('noteTitle').value = '';
+  document.getElementById('noteBody').value = '';
+  document.getElementById('noteReminder').value = '';
+  document.getElementById('checklistItems').innerHTML = '';
+  document.getElementById('checklistBuilder').classList.remove('active');
+  document.getElementById('drawingStudio').classList.remove('active');
+  composerMedia = [];
+  composerCollabs = [];
+  composerPinned = false;
+  document.getElementById('composerPinBtn').classList.remove('pinned');
+  renderComposerMedia();
+  renderComposerCollabs();
+}
+
+function toggleCheckItem(noteId, itemIdx) {
+  const note = notes.find(n => n.id === noteId);
+  if (!note) return;
+  note.checklist[itemIdx].done = !note.checklist[itemIdx].done;
+  saveNotes();
+}
+
+function archiveNote(id) {
+  const note = notes.find(n => n.id === id);
+  if (note) { note.status = note.status === 'archive' ? 'active' : 'archive'; saveNotes(); }
+}
+
+function deleteNote(id) {
+  const note = notes.find(n => n.id === id);
+  if (!note) return;
+  if (note.status === 'trash') {
+    notes = notes.filter(n => n.id !== id);
+    showToast('🗑️ Đã xóa vĩnh viễn ghi chú.');
+  } else {
+    note.status = 'trash';
+    note.isPinned = false;
+    showToast('Đã chuyển vào Thùng rác.');
+  }
+  saveNotes();
+}
+
+function renderCardHTML(note) {
+  const doneCount = note.checklist.filter(c => c.done).length;
+  const totalCheck = note.checklist.length;
+  const pct = totalCheck ? Math.round((doneCount / totalCheck) * 100) : 0;
+
+  return `
+    <article class="note-card" data-tint="${note.tint}" draggable="true"
+      ondragstart="handleDragStart(event, '${note.id}')"
+      ondragend="handleDragEnd(event)"
+      ondragover="event.preventDefault()"
+      ondrop="handleDrop(event, '${note.id}')">
+
+      <div class="card-header">
+        <div class="card-title">${escapeHTML(note.title)}</div>
+        <button class="pin-btn ${note.isPinned ? 'pinned' : ''}" onclick="togglePinNote('${note.id}')" title="Ghim / Bỏ ghim">📌</button>
+      </div>
+
+      ${note.body ? `<div class="card-body">${escapeHTML(note.body)}</div>` : ''}
+
+      ${totalCheck ? `
+        <div class="progress-wrap" title="Hoàn thành ${pct}%">
+          <div class="progress-bar" style="width:${pct}%"></div>
+        </div>
+        <div class="card-checklist">
+          ${note.checklist.map((item, idx) => `
+            <div class="card-check-item ${item.done ? 'done' : ''}" onclick="toggleCheckItem('${note.id}', ${idx})">
+              <input type="checkbox" ${item.done ? 'checked' : ''} readonly />
+              <span>${escapeHTML(item.text)}</span>
+            </div>
+          `).join('')}
+        </div>
+      ` : ''}
+
+      ${note.media?.length ? `
+        <div class="card-media">
+          ${note.media.map(src => `<img src="${src}" alt="Note visual" loading="lazy" />`).join('')}
+        </div>
+      ` : ''}
+
+      <div class="tag-row">
+        ${note.priority === 'high' ? `<span class="chip high">🔴 Ưu tiên cao</span>` : ''}
+        ${note.priority === 'medium' ? `<span class="chip medium">🟡 Trung bình</span>` : ''}
+        ${note.reminder ? `<span class="chip">⏰ ${note.reminder.replace('T', ' ')}</span>` : ''}
+        <span class="chip">#${note.label}</span>
+      </div>
+
+      ${note.collaborators?.length ? `
+        <div class="collab-stack">
+          ${note.collaborators.map(c => `
+            <div class="avatar" style="background:${c.color}" title="Cộng tác: ${c.email} (${c.role})">${c.name[0].toUpperCase()}</div>
+          `).join('')}
+        </div>
+      ` : ''}
+
+      <div class="card-actions">
+        <div style="display:flex; gap:4px;">
+          <button class="icon-btn" onclick="openCollabModal('${note.id}')" title="Thêm người cộng tác">👥</button>
+          <button class="icon-btn" onclick="archiveNote('${note.id}')" title="Lưu trữ">📦</button>
+          <button class="icon-btn" onclick="deleteNote('${note.id}')" title="Xóa">🗑️</button>
+        </div>
+        <span style="font-size:0.72rem; color:var(--text-secondary);">Kéo thả ⠿</span>
+      </div>
+    </article>
+  `;
+}
+
+function renderNotes() {
+  const query = document.getElementById('searchInput').value.trim().toLowerCase();
+
+  // Cập nhật số lượng trên Sidebar
+  const activeNotes = notes.filter(n => n.status === 'active');
+  document.getElementById('countAll').textContent = activeNotes.length;
+  document.getElementById('countReminders').textContent = activeNotes.filter(n => n.reminder).length;
+  document.getElementById('countCollab').textContent = activeNotes.filter(n => n.collaborators?.length).length;
+
+  const filtered = notes.filter(n => {
+    if (currentFilter === 'archive') return n.status === 'archive';
+    if (currentFilter === 'trash') return n.status === 'trash';
+    if (n.status !== 'active') return false;
+
+    if (currentFilter === 'reminders' && !n.reminder) return false;
+    if (currentFilter === 'collab' && !n.collaborators?.length) return false;
+    if (currentFilter === 'high' && n.priority !== 'high') return false;
+    if (['Công việc', 'Học tập', 'Ý tưởng', 'Cá nhân'].includes(currentFilter) && n.label !== currentFilter) return false;
+
+    if (query) {
+      const hay = `${n.title} ${n.body} ${n.label} ${(n.collaborators || []).map(c => c.email).join(' ')}`.toLowerCase();
+      return hay.includes(query);
+    }
+    return true;
+  });
+
+  // Sắp xếp chuẩn xác: Đã ghim sắp theo pinOrder tăng dần -> pinnedAt giảm dần
+  const pinned = filtered
+    .filter(n => n.isPinned)
+    .sort((a, b) => (a.pinOrder - b.pinOrder) || (b.pinnedAt - a.pinnedAt));
+
+  const others = filtered
+    .filter(n => !n.isPinned)
+    .sort((a, b) => a.order - b.order);
+
+  const pinnedSection = document.getElementById('pinnedSection');
+  const pinnedGrid = document.getElementById('pinnedGrid');
+  const otherGrid = document.getElementById('otherGrid');
+
+  pinnedSection.style.display = pinned.length ? 'block' : 'none';
+  pinnedGrid.innerHTML = pinned.map(renderCardHTML).join('');
+  otherGrid.innerHTML = others.length
+    ? others.map(renderCardHTML).join('')
+    : `<div style="color:var(--text-secondary); font-size:0.9rem;">Không có ghi chú nào trong mục này.</div>`;
+}
+
+function escapeHTML(str) {
+  return str.replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
+}
+
+/* =========================================================
+   7. UI EVENT BINDINGS & 60 FPS CANVAS BACKGROUND
+   ========================================================= */
+document.getElementById('composerCollapsed').onclick = () => openComposer('text');
+document.getElementById('quickCheckBtn').onclick = (e) => { e.stopPropagation(); openComposer('checklist'); };
+document.getElementById('quickDrawBtn').onclick = (e) => { e.stopPropagation(); openComposer('draw'); };
+document.getElementById('quickImgBtn').onclick = (e) => { e.stopPropagation(); openComposer('image'); };
+document.getElementById('closeComposerBtn').onclick = resetComposer;
+document.getElementById('addCheckRowBtn').onclick = () => addChecklistInputRow();
+document.getElementById('openCollabComposerBtn').onclick = () => openCollabModal(null);
+
+document.getElementById('composerPinBtn').onclick = function() {
+  composerPinned = !composerPinned;
+  this.classList.toggle('pinned', composerPinned);
+};
+
+document.getElementById('toggleCheckBtn').onclick = () => {
+  document.getElementById('checklistBuilder').classList.toggle('active');
+  if (!document.getElementById('checklistItems').children.length) addChecklistInputRow();
+};
+
+document.getElementById('toggleDrawBtn').onclick = () => {
+  const studio = document.getElementById('drawingStudio');
+  studio.classList.toggle('active');
+  if (studio.classList.contains('active')) initDrawCanvasSize();
+};
+
+// Sidebar navigation
+document.querySelectorAll('.nav-item[data-filter]').forEach(item => {
+  item.addEventListener('click', () => {
+    document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+    item.classList.add('active');
+    currentFilter = item.dataset.filter;
+    document.getElementById('otherSectionTitle').textContent = item.innerText.trim().toUpperCase();
+    renderNotes();
+  });
+});
+
+// Export Backup JSON
+document.getElementById('exportJsonBtn').onclick = () => {
+  const blob = new Blob([JSON.stringify(notes, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `KeepFlow_Backup_${new Date().toISOString().slice(0,10)}.json`;
+  a.click();
+  showToast('💾 Đã tải xuống file sao lưu JSON!');
+};
+
+// Theme & View Toggles
+document.getElementById('themeToggle').onclick = function() {
+  const html = document.documentElement;
+  const next = html.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+  html.setAttribute('data-theme', next);
+  this.textContent = next === 'dark' ? '☀️' : '🌙';
+};
+
+document.getElementById('toggleViewBtn').onclick = function() {
+  isListView = !isListView;
+  document.getElementById('pinnedGrid').classList.toggle('list-view', isListView);
+  document.getElementById('otherGrid').classList.toggle('list-view', isListView);
+  this.textContent = isListView ? '☰ Danh sách' : '⊞ Lưới';
+};
+
+document.getElementById('menuToggle').onclick = () => {
+  document.getElementById('sidebar').classList.toggle('open');
+};
+
+document.getElementById('searchInput').addEventListener('input', renderNotes);
+
+// Keyboard Shortcuts (Ctrl+K, N, Esc)
+window.addEventListener('keydown', (e) => {
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+    e.preventDefault();
+    document.getElementById('searchInput').focus();
+  } else if (e.key.toLowerCase() === 'n' && !['INPUT', 'TEXTAREA'].includes(document.activeElement.tagName)) {
+    e.preventDefault();
+    openComposer('text');
+  } else if (e.key === 'Escape') {
+    closeModal('authModal');
+    closeModal('collabModal');
+  }
+});
+
+function openModal(id) { document.getElementById(id).classList.add('open'); }
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+
+// 60 FPS Aurora & Particle Canvas Background
+const bgCanvas = document.getElementById('bgCanvas');
+const bgCtx = bgCanvas.getContext('2d');
+let particles = [];
+
+function resizeBg() {
+  bgCanvas.width = window.innerWidth;
+  bgCanvas.height = window.innerHeight;
+  particles = Array.from({ length: 42 }, () => ({
+    x: Math.random() * bgCanvas.width,
+    y: Math.random() * bgCanvas.height,
+    r: Math.random() * 2 + 0.8,
+    vx: (Math.random() - 0.5) * 0.45,
+    vy: (Math.random() - 0.5) * 0.45
+  }));
+}
+window.addEventListener('resize', resizeBg);
+resizeBg();
+
+function animateBg() {
+  bgCtx.clearRect(0, 0, bgCanvas.width, bgCanvas.height);
+  if (animEnabled) {
+    // Aurora soft glow
+    const grad = bgCtx.createRadialGradient(bgCanvas.width * 0.75, bgCanvas.height * 0.2, 20, bgCanvas.width * 0.75, bgCanvas.height * 0.2, 420);
+    grad.addColorStop(0, 'rgba(99, 102, 241, 0.16)');
+    grad.addColorStop(1, 'transparent');
+    bgCtx.fillStyle = grad;
+    bgCtx.fillRect(0, 0, bgCanvas.width, bgCanvas.height);
+
+    bgCtx.fillStyle = 'rgba(245, 185, 66, 0.45)';
+    particles.forEach(p => {
+      p.x = (p.x + p.vx + bgCanvas.width) % bgCanvas.width;
+      p.y = (p.y + p.vy + bgCanvas.height) % bgCanvas.height;
+      bgCtx.beginPath();
+      bgCtx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+      bgCtx.fill();
+    });
+  }
+  requestAnimationFrame(animateBg);
+}
+animateBg();
+
+document.getElementById('toggleAnimBtn').onclick = function() {
+  animEnabled = !animEnabled;
+  this.classList.toggle('active', animEnabled);
+};
+
+// Boot App
+renderAuthHeader();
+loadNotes();
+</script>
+</body>
+</html>
